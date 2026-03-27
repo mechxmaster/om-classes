@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OM Classes — Student Management System</title>
+  <meta name="description"
+    content="OM Classes Management System — Manage students, results, and fees with Google Sheets backend.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #e0e0e0;
+      overflow-x: hidden;
+    }
+
+    /* === HEADER === */
+    header {
+      text-align: center;
+      padding: 32px 20px 16px;
+      position: relative;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #00f5a0, #00d9f5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #8888aa;
+      margin-top: 4px;
+    }
+
+    /* === NAV TABS === */
+    nav {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 20px 20px;
+      flex-wrap: wrap;
+    }
+
+    nav button {
+      padding: 12px 28px;
+      border: none;
+      background: rgba(255, 255, 255, 0.06);
+      color: #c0c0d0;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    nav button:hover {
+      background: rgba(0, 245, 160, 0.15);
+      color: #00f5a0;
+      border-color: rgba(0, 245, 160, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 245, 160, 0.15);
+    }
+
+    nav button.active {
+      background: linear-gradient(135deg, rgba(0, 245, 160, 0.2), rgba(0, 217, 245, 0.2));
+      color: #00f5a0;
+      border-color: rgba(0, 245, 160, 0.4);
+      box-shadow: 0 4px 20px rgba(0, 245, 160, 0.15);
+    }
+
+    /* === CONTAINER === */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px 40px;
+    }
+
+    /* === GLASS CARD === */
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.5s ease forwards;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card h2 .icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .card h2 .icon.green {
+      background: rgba(0, 245, 160, 0.15);
+    }
+
+    .card h2 .icon.blue {
+      background: rgba(0, 217, 245, 0.15);
+    }
+
+    .card h2 .icon.orange {
+      background: rgba(255, 170, 80, 0.15);
+    }
+
+    /* === FORM ROW === */
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .form-row input,
+    .form-row select {
+      flex: 1;
+      min-width: 120px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .form-row input::placeholder {
+      color: #666680;
+    }
+
+    .form-row input:focus,
+    .form-row select:focus {
+      border-color: rgba(0, 245, 160, 0.5);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 20px rgba(0, 245, 160, 0.08);
+    }
+
+    .form-row select option {
+      background: #1a1a2e;
+      color: #e0e0e0;
+    }
+
+    /* === BUTTONS === */
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f5a0, #00d9f5);
+      color: #0f0c29;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 245, 160, 0.3);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #c0c0d0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(0, 217, 245, 0.3);
+      color: #00d9f5;
+      transform: translateY(-2px);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    /* === FILTER DROPDOWN (Results) === */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #aaaacc;
+    }
+
+    .filter-bar select {
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      min-width: 180px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2300f5a0' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+
+    .filter-bar select option {
+      background: #1a1a2e;
+      color: #e0e0e0;
+    }
+
+    .filter-bar select:focus {
+      border-color: rgba(0, 245, 160, 0.5);
+      box-shadow: 0 0 20px rgba(0, 245, 160, 0.08);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #666680;
+      font-size: 0.95rem;
+    }
+
+    .empty-state .emoji {
+      font-size: 2.4rem;
+      margin-bottom: 12px;
+    }
+
+    /* === TABLE === */
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    th {
+      background: rgba(0, 245, 160, 0.12);
+      color: #00f5a0;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    td {
+      padding: 12px;
+      text-align: center;
+      font-size: 0.9rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      color: #d0d0e0;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    /* Table inputs (for results) */
+    td input[type="text"],
+    td input:not([type]) {
+      width: 60px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 0.85rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    td input:focus {
+      border-color: rgba(0, 245, 160, 0.5);
+    }
+
+    /* Fee section selects & date */
+    td select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    td select option {
+      background: #1a1a2e;
+      color: #e0e0e0;
+    }
+
+    td input[type="date"] {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    /* === TOAST === */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      padding: 16px 24px;
+      border-radius: 14px;
+      background: rgba(0, 245, 160, 0.15);
+      border: 1px solid rgba(0, 245, 160, 0.3);
+      color: #00f5a0;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      backdrop-filter: blur(15px);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.4s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* === RESPONSIVE === */
+    @media (max-width: 600px) {
+      header h1 {
+        font-size: 1.6rem;
+      }
+
+      .card {
+        padding: 20px;
+      }
+
+      nav button {
+        padding: 10px 18px;
+        font-size: 0.85rem;
+      }
+
+      .form-row input,
+      .form-row select {
+        min-width: 100%;
+      }
+
+      td input[type="text"],
+      td input:not([type]) {
+        width: 48px;
+        padding: 6px;
+      }
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <header>
+    <h1>OM Classes</h1>
+    <p>Student Management System</p>
+  </header>
+
+  <nav>
+    <button id="nav-students" class="active" onclick="show('students')">📚 Students</button>
+    <button id="nav-results" onclick="show('results')">📝 Results</button>
+    <button id="nav-fees" onclick="show('fees')">💰 Fees</button>
+  </nav>
+
+  <div class="container">
+
+    <!-- ====== STUDENTS ====== -->
+    <div id="students" class="card visible">
+      <h2><span class="icon green">📚</span> Add Student</h2>
+
+      <div class="form-row">
+        <input id="name" placeholder="Student Name" autocomplete="off">
+        <select id="std">
+          <option value="">Select Standard</option>
+          <option value="1">Standard 1</option>
+          <option value="2">Standard 2</option>
+          <option value="3">Standard 3</option>
+          <option value="4">Standard 4</option>
+          <option value="5">Standard 5</option>
+          <option value="6">Standard 6</option>
+          <option value="7">Standard 7</option>
+          <option value="8">Standard 8</option>
+          <option value="9">Standard 9</option>
+          <option value="10">Standard 10</option>
+        </select>
+        <input id="roll" placeholder="Roll Number" autocomplete="off">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="addStudent()">➕ Add Student</button>
+        <button class="btn btn-secondary" onclick="saveStudents()">☁️ Save to Backend</button>
+      </div>
+
+      <table id="studentTable"></table>
+    </div>
+
+    <!-- ====== RESULTS ====== -->
+    <div id="results" class="card hidden">
+      <h2><span class="icon blue">📝</span> Results</h2>
+
+      <div class="filter-bar">
+        <label for="resultStdFilter">Filter by Standard:</label>
+        <select id="resultStdFilter" onchange="renderResults()">
+          <option value="">— Select Standard —</option>
+          <option value="1">Standard 1</option>
+          <option value="2">Standard 2</option>
+          <option value="3">Standard 3</option>
+          <option value="4">Standard 4</option>
+          <option value="5">Standard 5</option>
+          <option value="6">Standard 6</option>
+          <option value="7">Standard 7</option>
+          <option value="8">Standard 8</option>
+          <option value="9">Standard 9</option>
+          <option value="10">Standard 10</option>
+        </select>
+      </div>
+
+      <div id="resultContent">
+        <div class="empty-state">
+          <div class="emoji">📋</div>
+          <p>Select a standard from the dropdown above to view & enter results.</p>
+        </div>
+      </div>
+
+      <div class="btn-group" style="margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="saveResults()">☁️ Save Results to Backend</button>
+      </div>
+    </div>
+
+    <!-- ====== FEES ====== -->
+    <div id="fees" class="card hidden">
+      <h2><span class="icon orange">💰</span> Fees</h2>
+
+      <div class="filter-bar">
+        <label for="feeStdFilter">Filter by Standard:</label>
+        <select id="feeStdFilter" onchange="renderFees()">
+          <option value="">— Select Standard —</option>
+          <option value="1">Standard 1</option>
+          <option value="2">Standard 2</option>
+          <option value="3">Standard 3</option>
+          <option value="4">Standard 4</option>
+          <option value="5">Standard 5</option>
+          <option value="6">Standard 6</option>
+          <option value="7">Standard 7</option>
+          <option value="8">Standard 8</option>
+          <option value="9">Standard 9</option>
+          <option value="10">Standard 10</option>
+        </select>
+      </div>
+
+      <div id="feeContent">
+        <div class="empty-state">
+          <div class="emoji">💰</div>
+          <p>Select a standard from the dropdown above to view & manage fees.</p>
+        </div>
+      </div>
+
+      <div class="btn-group" style="margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="saveFees()">☁️ Save Fees to Backend</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+
+    const API_URL = "https://script.google.com/macros/s/AKfycbyhx0MMF2vjDgkWgg8FRCcdPAm2OIefiZgun4hmd6Mi2473WXJfY1KpXO7qQ2IzKwbJ/exec";
+    let students = [];
+
+    const feeStructure = {
+      1: [1000, 1000],
+      2: [1200, 1200],
+      3: [1500, 1500],
+      4: [1800, 1800],
+      5: [2000, 2000, 2000],
+      6: [3000, 3000, 3000, 3000],
+      7: [5000, 5000, 5000],
+      8: [6000, 6000, 6000, 6000],
+      9: [10000, 10000, 10000],
+      10: [8000, 8000, 8000, 8000, 8000, 8000]
+    };
+
+    /* ---- Toast ---- */
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 3000);
+    }
+
+    /* ---- Navigation ---- */
+    function show(id) {
+      document.querySelectorAll(".card").forEach(c => {
+        c.classList.add("hidden");
+        c.classList.remove("visible");
+      });
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      // Trigger animation
+      requestAnimationFrame(() => el.classList.add("visible"));
+
+      // Update nav active
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("nav-" + id).classList.add("active");
+    }
+
+    /* ---- Add Student ---- */
+    function addStudent() {
+      let name = document.getElementById("name").value.trim();
+      let std = document.getElementById("std").value;
+      let roll = document.getElementById("roll").value.trim();
+
+      if (!name || !std || !roll) {
+        showToast("⚠️ Please fill all fields!");
+        return;
+      }
+
+      students.push({
+        name, std, roll,
+        results: {},
+        fees: feeStructure[std].map(a => ({ amount: a, status: "Pending", date: "" }))
+      });
+
+      document.getElementById("name").value = "";
+      document.getElementById("std").value = "";
+      document.getElementById("roll").value = "";
+
+      renderStudents();
+      showToast("✅ Student added successfully!");
+    }
+
+    /* ---- Render Students Table ---- */
+    function renderStudents() {
+      let st = document.getElementById("studentTable");
+      if (students.length === 0) {
+        st.innerHTML = "";
+        return;
+      }
+
+      // Sort students numerically by standard, then by roll number
+      students.sort((a, b) => {
+        const stdDiff = parseInt(a.std) - parseInt(b.std);
+        if (stdDiff !== 0) return stdDiff;
+        return parseInt(a.roll) - parseInt(b.roll);
+      });
+
+      st.innerHTML = "<tr><th>#</th><th>Name</th><th>Standard</th><th>Roll No.</th></tr>";
+      students.forEach((s, i) => {
+        st.innerHTML += `<tr>
+      <td>${i + 1}</td>
+      <td>${s.name}</td>
+      <td>${s.std}</td>
+      <td>${s.roll}</td>
+    </tr>`;
+      });
+    }
+
+    /* ---- Render Results (filtered by standard) ---- */
+    function renderResults() {
+      const selectedStd = document.getElementById("resultStdFilter").value;
+      const container = document.getElementById("resultContent");
+
+      if (!selectedStd) {
+        container.innerHTML = `
+      <div class="empty-state">
+        <div class="emoji">📋</div>
+        <p>Select a standard from the dropdown above to view & enter results.</p>
+      </div>`;
+        return;
+      }
+
+      const filtered = [];
+      students.forEach((s, i) => {
+        if (s.std === selectedStd) {
+          filtered.push({ student: s, index: i });
+        }
+      });
+
+      // Sort filtered results by roll number
+      filtered.sort((a, b) => parseInt(a.student.roll) - parseInt(b.student.roll));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+      <div class="empty-state">
+        <div class="emoji">🔍</div>
+        <p>No students found in Standard ${selectedStd}.</p>
+      </div>`;
+        return;
+      }
+
+      let html = `<table>
+    <tr>
+      <th>#</th><th>Name</th><th>Roll</th>
+      <th>Maths</th><th>Science</th><th>Social</th>
+      <th>Hindi</th><th>Marathi</th><th>English</th>
+    </tr>`;
+
+      filtered.forEach((item, idx) => {
+        const s = item.student;
+        const i = item.index;
+        html += `<tr>
+      <td>${idx + 1}</td>
+      <td>${s.name}</td>
+      <td>${s.roll}</td>
+      <td><input value="${s.results.m || ''}" onchange="students[${i}].results.m=this.value"></td>
+      <td><input value="${s.results.s || ''}" onchange="students[${i}].results.s=this.value"></td>
+      <td><input value="${s.results.ss || ''}" onchange="students[${i}].results.ss=this.value"></td>
+      <td><input value="${s.results.h || ''}" onchange="students[${i}].results.h=this.value"></td>
+      <td><input value="${s.results.mar || ''}" onchange="students[${i}].results.mar=this.value"></td>
+      <td><input value="${s.results.e || ''}" onchange="students[${i}].results.e=this.value"></td>
+    </tr>`;
+      });
+
+      html += `</table>`;
+      container.innerHTML = html;
+    }
+
+    /* ---- Render Fees (filtered by standard) ---- */
+    function renderFees() {
+      const selectedStd = document.getElementById("feeStdFilter").value;
+      const container = document.getElementById("feeContent");
+
+      if (!selectedStd) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="emoji">💰</div>
+            <p>Select a standard from the dropdown above to view & manage fees.</p>
+          </div>`;
+        return;
+      }
+
+      const filtered = [];
+      students.forEach((s, i) => {
+        if (s.std === selectedStd) {
+          filtered.push({ student: s, index: i });
+        }
+      });
+
+      // Sort filtered results by roll number
+      filtered.sort((a, b) => parseInt(a.student.roll) - parseInt(b.student.roll));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="emoji">🔍</div>
+            <p>No students found in Standard ${selectedStd}.</p>
+          </div>`;
+        return;
+      }
+
+      let html = `<table>
+        <tr>
+          <th>#</th><th>Name</th><th>Standard</th><th>Fee Installments</th>
+        </tr>`;
+
+      filtered.forEach((item, idx) => {
+        const s = item.student;
+        const i = item.index;
+        let ins = s.fees.map((f, j) => `
+          <span style="display:inline-block;margin:4px 0;">
+            ₹${f.amount}
+            <select onchange="students[${i}].fees[${j}].status=this.value">
+              <option ${f.status === "Pending" ? "selected" : ""}>Pending</option>
+              <option ${f.status === "Paid" ? "selected" : ""}>Paid</option>
+            </select>
+            <input type="date" value="${f.date}" onchange="students[${i}].fees[${j}].date=this.value">
+          </span><br>
+        `).join("");
+
+        html += `<tr>
+          <td>${idx + 1}</td>
+          <td>${s.name}</td>
+          <td>${s.std}</td>
+          <td style="text-align:left;">${ins}</td>
+        </tr>`;
+      });
+
+      html += `</table>`;
+      container.innerHTML = html;
+    }
+
+    /* ---- BACKEND ---- */
+    async function sendData(sheet, data) {
+      let res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ ...data, sheet }),
+        // Use text/plain to avoid CORS preflight (application/json triggers OPTIONS request
+        // which Google Apps Script cannot handle)
+        headers: { "Content-Type": "text/plain;charset=utf-8" }
+      });
+      // Google Apps Script redirects — follow it and get response
+      let result = await res.text();
+      console.log("Backend response:", result);
+      return result;
+    }
+
+    async function saveStudents() {
+      if (students.length === 0) { showToast("⚠️ No students to save!"); return; }
+      showToast("⏳ Saving students...");
+      try {
+        let promises = students.map(s =>
+          sendData("Students", { name: s.name, std: s.std, roll: s.roll })
+        );
+        await Promise.all(promises);
+        showToast("✅ Students saved to Google Sheets!");
+      } catch (e) {
+        console.error("Save error:", e);
+        showToast("❌ Failed to save students. Check console.");
+      }
+    }
+
+    async function saveResults() {
+      const selectedStd = document.getElementById("resultStdFilter").value;
+      const toSave = selectedStd
+        ? students.filter(s => s.std === selectedStd)
+        : students;
+
+      if (toSave.length === 0) { showToast("⚠️ No results to save!"); return; }
+      showToast("⏳ Saving results...");
+      try {
+        let promises = toSave.map(s =>
+          sendData("Results", {
+            name: s.name,
+            std: s.std,
+            ...s.results
+          })
+        );
+        await Promise.all(promises);
+        showToast("✅ Results saved to Google Sheets!");
+      } catch (e) {
+        console.error("Save error:", e);
+        showToast("❌ Failed to save results. Check console.");
+      }
+    }
+
+    async function saveFees() {
+      const selectedStd = document.getElementById("feeStdFilter").value;
+      const toSave = selectedStd
+        ? students.filter(s => s.std === selectedStd)
+        : students;
+
+      if (toSave.length === 0) { showToast("⚠️ No fees to save!"); return; }
+      showToast("⏳ Saving fees...");
+      try {
+        let promises = [];
+        toSave.forEach(s => {
+          s.fees.forEach(f => {
+            promises.push(sendData("Fees", {
+              name: s.name,
+              std: s.std,
+              amount: f.amount,
+              status: f.status,
+              date: f.date
+            }));
+          });
+        });
+        await Promise.all(promises);
+        showToast("✅ Fees saved to Google Sheets!");
+      } catch (e) {
+        console.error("Save error:", e);
+        showToast("❌ Failed to save fees. Check console.");
+      }
+    }
+
+  </script>
+
+</body>
+
+</html>
